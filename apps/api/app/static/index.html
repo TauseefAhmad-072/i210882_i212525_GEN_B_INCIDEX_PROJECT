@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>INCIDEX</title>
+<link rel="stylesheet" href="/app.css">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="#/inbox">INCIDEX</a>
+  <nav id="nav">
+    <a href="#/inbox" data-r="inbox">Inbox</a>
+    <a href="#/new" data-r="new">New report</a>
+    <a href="#/dashboard" data-r="dashboard">Dashboard</a>
+    <a href="#/admin" data-r="admin">Admin</a>
+  </nav>
+  <span class="sp"></span>
+  <span id="engine" class="pill" title="Inference engine">checking…</span>
+  <span id="who" class="pill"></span>
+  <button id="settingsBtn" class="ghost" aria-label="Settings">Settings</button>
+</header>
+<div id="banner" class="banner hidden"></div>
+<main id="main"></main>
+<div id="toasts" aria-live="polite"></div>
+<dialog id="dlg"></dialog>
+<script src="/app.js"></script>
+</body>
+</html>

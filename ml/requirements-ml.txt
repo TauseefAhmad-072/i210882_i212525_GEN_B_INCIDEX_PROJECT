@@ -1,0 +1,11 @@
+# Install torch first with CUDA (setup script does this):
+#   pip install torch --index-url https://download.pytorch.org/whl/cu124
+transformers>=4.45
+peft>=0.13
+bitsandbytes>=0.44
+accelerate>=1.0
+datasets>=3.0
+sentencepiece
+protobuf
+numpy
+gguf

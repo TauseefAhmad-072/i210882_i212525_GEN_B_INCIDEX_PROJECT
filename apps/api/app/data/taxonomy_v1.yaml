@@ -1,0 +1,30 @@
+version: v1
+incident_types:
+  - {code: injury, definition: "A person was physically hurt (cut, fracture, burn, amputation, hospitalisation)."}
+  - {code: near_miss, definition: "An event that could have caused harm or damage but did not."}
+  - {code: property_damage, definition: "Equipment, vehicle, structure or material was damaged with no reported injury."}
+  - {code: fatality, definition: "A person died as a result of the event."}
+  - {code: aviation_occurrence, definition: "An aircraft or flight-operations event (incident, accident, deviation, anomaly)."}
+  - {code: other, definition: "Does not fit another incident type."}
+severities: [minor, moderate, severe, fatal]
+event_categories:
+  - {code: fall, definition: "Fall from height or same level, slip, trip, fall from ladder, roof, scaffold.", keywords: [fell, fall, fallen, slipped, tripped, ladder, scaffold, roof, from height]}
+  - {code: struck_by, definition: "Struck by or against an object, falling or flying object, dropped load.", keywords: [struck, hit by, falling object, flying, dropped on, fell on]}
+  - {code: caught_in, definition: "Caught in, between or under machinery or equipment; crushed, pinched, entangled.", keywords: [caught, pinched, crushed, entangled, nip point, conveyor, press, rolled over]}
+  - {code: electrical, definition: "Contact with electric current, shock, electrocution, arc flash.", keywords: [electric, electrocut, shock, energized, energised, live wire, arc]}
+  - {code: fire_explosion, definition: "Fire, explosion, flash fire, burn from ignition.", keywords: [fire, explosion, exploded, ignited, flash, flames]}
+  - {code: vehicle, definition: "Vehicle, forklift or mobile equipment collision, rollover, or struck by vehicle.", keywords: [vehicle, truck, forklift, collision, crash, collided, roadway, driving, rollover]}
+  - {code: exposure, definition: "Exposure to harmful substances or environments: chemicals, fumes, heat, cold, noise, radiation.", keywords: [exposed, chemical, toxic, fumes, inhal, heat stroke, carbon monoxide, asphyx, gas leak]}
+  - {code: overexertion, definition: "Overexertion, lifting, pushing, pulling, repetitive motion, awkward posture.", keywords: [lifting, lifted, overexert, pulling, pushing, repetitive, awkward]}
+  - {code: aviation, definition: "Aircraft operation or flight event: takeoff, landing, in-flight, ground handling, ATC.", keywords: [aircraft, flight, pilot, runway, airport, helicopter, atc, landing, takeoff, cockpit, captain]}
+  - {code: other, definition: "Any event that fits no other category.", keywords: []}
+factors:
+  - {code: human_error, definition: "Mistake, slip, lapse or misjudgement by a person.", keywords: [mistake, error, forgot, failed to, misjudged, incorrectly, improperly, inattent]}
+  - {code: equipment_failure, definition: "Machine, tool, component or system malfunction, defect or breakage.", keywords: [malfunction, defective, broke, snapped, jammed, mechanical failure, equipment failure, failed]}
+  - {code: procedural_gap, definition: "Missing, unclear or bypassed procedure; lockout, permit or inspection not done.", keywords: [without lockout, no procedure, bypass, did not follow, not following, unsecured, not inspected]}
+  - {code: environmental_condition, definition: "Weather, lighting, surface, terrain or workspace condition that contributed.", keywords: [wet, slippery, icy, dark, wind, weather, uneven, visibility, rain, debris]}
+  - {code: organisational, definition: "Supervision, staffing, scheduling or management-system weakness.", keywords: [supervisor was not, understaffed, no supervision, schedule pressure, not on site, short staffed]}
+  - {code: training_gap, definition: "Lack of training, experience or familiarity.", keywords: [untrained, inexperienced, not trained, first day, new employee, no training]}
+  - {code: missing_protection, definition: "Missing or unused guard, harness, guardrail, PPE or protective device.", keywords: [no harness, without harness, unguarded, no guard, no helmet, no ppe, not wearing, no protective, guardrail, without guard]}
+  - {code: communication_failure, definition: "Information not shared, misunderstood or warning not given.", keywords: [miscommunication, not informed, did not notify, no warning, unaware, radio]}
+  - {code: fatigue_or_distraction, definition: "Fatigue, distraction, time pressure or rushing.", keywords: [fatigue, tired, distracted, drowsy, phone, rushing, rushed]}

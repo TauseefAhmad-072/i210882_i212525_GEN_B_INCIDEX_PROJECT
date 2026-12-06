@@ -1,0 +1,12 @@
+# Prompt for Google AI Studio (paste, then attach docs/API.md and the output of http://127.0.0.1:8000/openapi.json)
+
+Build a single-page web app (React + Vite + TypeScript + Tailwind, no other backend) for INCIDEX, an incident-report analysis tool.
+It talks only to the REST API in the attached API.md at a configurable base URL (default http://127.0.0.1:8000, stored in a settings drawer along with an optional API key sent as `X-API-Key`; if no key is set send `X-Role` and `X-User` from a role switcher: analyst/supervisor/admin).
+Do not invent endpoints. Use the exact field names from the spec. Show server errors (`detail`) in a toast.
+
+Screens:
+1. **Inbox**: table of cases from `GET /cases` with search box, status filter, category filter, sort, pagination; columns status badge, category, type, confidence bar, assignee, issue chips (blocking issues in red), human edits. A top bar shows `GET /health` engine status ("LLM" or "Rules fallback" warning) and `GET /metrics` KPIs.
+2. **New**: paste text, upload .txt/.pdf, and a batch tab (.csv with column picker, or .jsonl) that shows live job progress by polling `GET /jobs/{id}` every 1.5 s. Handle 409 duplicates by offering "open existing" or "create anyway".
+3. **Case review** (main screen, two panes): left = report text with evidence highlighted using `provenance[].span.start/end` (different colours for fields vs factors; click a field to scroll to its evidence); right = editable form (summary, date, location, activity, injury nature/body part/severity, incident type, event category from `GET /taxonomy`), factor list with evidence quote and remove button, "add factor" (code + verbatim quote), issues panel explaining each code and what clears it, confidence with `classification_support`, "Similar cases" drawer (`/similar`), audit timeline. Buttons: Save edits (PATCH only changed keys; checkboxes "confirm classification" and "I reviewed flagged content"), Reprocess (confirm before force), Assign by email, Return, Approve (supervisor/admin only, disabled for others). Approved cases are read-only.
+4. **Dashboard**: `GET /aggregate` charts (category, incident type, severity, factors, by month) with scope toggle, CSV export buttons (fetch with auth headers, download blob), and for supervisors a notifications/outbox table and "send digest".
+Design: clean, dense, analyst-tool feel, light and dark mode, keyboard shortcuts for next/previous case and approve. Accessible colours; never rely on colour alone for status.

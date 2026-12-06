@@ -1,0 +1,53 @@
+# Virtual Environments
+.venv/
+venv/
+env/
+ENV/
+
+# Python Cache & Build Artifacts
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+dist/
+build/
+.pytest_cache/
+
+# Secrets & Environment Variables
+.env
+.env.*
+!.env.example
+
+# Databases & Local Storage
+*.db
+*.sqlite
+*.sqlite3
+data/*
+!data/.gitkeep
+
+# Machine Learning Checkpoints, Adapters & GGUF Models
+ml/finetune/adapter/
+ml/finetune/merged/
+ml/finetune/llama.cpp/
+ml/finetune/outputs/
+ml/finetune/runs/
+*.gguf
+*.bin
+*.safetensors
+*.pt
+*.pth
+
+# Evaluation Logs & Results
+ml/eval/results/*
+!ml/eval/results/.gitkeep
+
+# Node / UI Tests (Playwright/Puppeteer)
+node_modules/
+test-results/
+playwright-report/
+
+# IDE & OS Files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
