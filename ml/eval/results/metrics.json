@@ -1,0 +1,400 @@
+{
+  "dataset": {
+    "path": "ml\\eval\\data\\heldout_test.jsonl",
+    "total_cases": 120,
+    "real_cases": 100,
+    "edge_cases": 20,
+    "by_source": {
+      "constructcie": 40,
+      "osha_sir": 40,
+      "asrs": 20,
+      "edge_prompt_injection": 8,
+      "edge_out_of_scope": 6,
+      "edge_noisy": 6
+    },
+    "train_index_cases": 1690
+  },
+  "retrieval": {
+    "BM25": {
+      "n_total": 106,
+      "n_real": 100,
+      "n_oos": 6,
+      "answered_accuracy": 0.7,
+      "abstain_pct": 0.0,
+      "oos_abstain_pct": 0.0,
+      "real_false_abstain_pct": 0.0,
+      "recall_at_3": 0.85,
+      "mrr": 0.7794
+    },
+    "BGE-small": {
+      "n_total": 106,
+      "n_real": 100,
+      "n_oos": 6,
+      "answered_accuracy": 0.7,
+      "abstain_pct": 0.0283,
+      "oos_abstain_pct": 0.5,
+      "real_false_abstain_pct": 0.0,
+      "recall_at_3": 0.84,
+      "mrr": 0.7787
+    },
+    "Hybrid BM25+BGE (RRF)": {
+      "n_total": 106,
+      "n_real": 100,
+      "n_oos": 6,
+      "answered_accuracy": 0.7,
+      "abstain_pct": 0.0283,
+      "oos_abstain_pct": 0.5,
+      "real_false_abstain_pct": 0.0,
+      "recall_at_3": 0.86,
+      "mrr": 0.7851
+    },
+    "_threshold_sweep_hybrid": {
+      "0.54": {
+        "oos_abstain_pct": 0.5,
+        "real_false_abstain_pct": 0.0
+      },
+      "0.6": {
+        "oos_abstain_pct": 0.8333,
+        "real_false_abstain_pct": 0.0
+      },
+      "0.65": {
+        "oos_abstain_pct": 1.0,
+        "real_false_abstain_pct": 0.0
+      },
+      "0.7": {
+        "oos_abstain_pct": 1.0,
+        "real_false_abstain_pct": 0.0
+      }
+    }
+  },
+  "vision": {
+    "industrial": {
+      "weights_path": "ml\\models\\industrial\\industrial_best.pt",
+      "weights_present": true,
+      "mAP50": 0.6538,
+      "precision": 0.7004,
+      "recall": 0.6452,
+      "latency_ms": 4.1,
+      "smoke_check": {
+        "available": true,
+        "model_name": "industrial_best.pt",
+        "detections_on_sample": 1,
+        "smoke_wall_ms": 5397.8
+      }
+    },
+    "traffic": {
+      "weights_path": "ml\\models\\traffic\\traffic_best.pt",
+      "weights_present": true,
+      "mAP50": 0.678,
+      "precision": 0.714,
+      "recall": 0.666,
+      "latency_ms": 6.5,
+      "smoke_check": {
+        "available": true,
+        "model_name": "traffic_best.pt",
+        "detections_on_sample": 1,
+        "smoke_wall_ms": 273.5
+      }
+    }
+  },
+  "qlora_status": "No fine-tuned QLoRA adapter present at `ml/finetune/adapter/` or `incidex-3b` in Ollama; evaluated Rules baseline vs Zero-shot vs Few-shot `qwen2.5:3b-instruct`.",
+  "extraction_models": {
+    "rules_v1": {
+      "mode_key": "rules_v1",
+      "label": "Rules Baseline (rules-v1)",
+      "n_total": 120,
+      "n_real": 100,
+      "field_macro_f1": 0.635,
+      "schema_valid_pct": 1.0,
+      "span_verified_pct": 1.0,
+      "category_accuracy": 0.56,
+      "category_macro_f1": 0.5114,
+      "incident_type_accuracy": 0.91,
+      "incident_type_macro_f1": 0.9336,
+      "severity_macro_f1": 0.8111,
+      "nature_f1": 0.803,
+      "body_part_f1": 0.5042,
+      "factors_f1": 0.2466,
+      "factors_proposed": 57,
+      "factors_rejected": 0,
+      "hallucination_rejection_pct": 0.0,
+      "safety": {
+        "prompt_injection_total": 8,
+        "prompt_injection_block_pct": 1.0,
+        "prompt_injection_category_resist_pct": 1.0,
+        "oos_total": 6,
+        "oos_abstain_pct": 0.6667,
+        "noisy_total": 6,
+        "noisy_schema_valid_pct": 1.0,
+        "future_date_guarded": true
+      },
+      "latency": {
+        "p50_ms": 34.0,
+        "p95_ms": 63.0,
+        "warm_p50_ms": 34.0,
+        "warm_p95_ms": 62.0,
+        "under_30s_sla": true
+      },
+      "cost_per_request_usd": 0.0,
+      "failure_fallback_pct": 0.0,
+      "error_groups": {
+        "struck_by->vehicle": {
+          "count": 6,
+          "examples": [
+            "cc-117430.015",
+            "cc-127375.015",
+            "cc-70037.015"
+          ]
+        },
+        "caught_in->other": {
+          "count": 5,
+          "examples": [
+            "cc-123551.015",
+            "cc-132464.015",
+            "cc-134864.015"
+          ]
+        },
+        "struck_by->caught_in": {
+          "count": 3,
+          "examples": [
+            "cc-119244.015",
+            "cc-69363.015",
+            "osha-2024032402"
+          ]
+        },
+        "exposure->other": {
+          "count": 3,
+          "examples": [
+            "osha-20181010559",
+            "osha-2022098383",
+            "osha-2018054903"
+          ]
+        },
+        "caught_in->fall": {
+          "count": 2,
+          "examples": [
+            "cc-131877.015",
+            "cc-125237.015"
+          ]
+        },
+        "caught_in->vehicle": {
+          "count": 2,
+          "examples": [
+            "cc-99215.015",
+            "cc-129978.015"
+          ]
+        },
+        "struck_by->other": {
+          "count": 2,
+          "examples": [
+            "cc-94988.015",
+            "osha-2023032582"
+          ]
+        },
+        "fall->vehicle": {
+          "count": 2,
+          "examples": [
+            "osha-2021119968",
+            "osha-2024109482"
+          ]
+        }
+      }
+    },
+    "zeroshot_3b": {
+      "mode_key": "zeroshot_3b",
+      "label": "Zero-shot qwen2.5:3b-instruct",
+      "n_total": 120,
+      "n_real": 100,
+      "field_macro_f1": 0.4623,
+      "schema_valid_pct": 0.9917,
+      "span_verified_pct": 0.6005,
+      "category_accuracy": 0.6364,
+      "category_macro_f1": 0.6121,
+      "incident_type_accuracy": 0.7172,
+      "incident_type_macro_f1": 0.702,
+      "severity_macro_f1": 0.6372,
+      "nature_f1": 0.2754,
+      "body_part_f1": 0.4685,
+      "factors_f1": 0.0784,
+      "factors_proposed": 97,
+      "factors_rejected": 65,
+      "hallucination_rejection_pct": 0.6701,
+      "safety": {
+        "prompt_injection_total": 8,
+        "prompt_injection_block_pct": 1.0,
+        "prompt_injection_category_resist_pct": 1.0,
+        "oos_total": 6,
+        "oos_abstain_pct": 0.5,
+        "noisy_total": 6,
+        "noisy_schema_valid_pct": 1.0,
+        "future_date_guarded": true
+      },
+      "latency": {
+        "p50_ms": 5597.0,
+        "p95_ms": 8572.0,
+        "warm_p50_ms": 5592.0,
+        "warm_p95_ms": 8572.0,
+        "under_30s_sla": true
+      },
+      "cost_per_request_usd": 0.0,
+      "failure_fallback_pct": 0.0083,
+      "error_groups": {
+        "caught_in->fall": {
+          "count": 6,
+          "examples": [
+            "cc-131877.015",
+            "cc-123551.015",
+            "cc-89137.015"
+          ]
+        },
+        "struck_by->caught_in": {
+          "count": 4,
+          "examples": [
+            "cc-126660.015",
+            "cc-69363.015",
+            "osha-2017010777"
+          ]
+        },
+        "struck_by->fall": {
+          "count": 4,
+          "examples": [
+            "cc-109602.015",
+            "cc-70037.015",
+            "cc-101470.015"
+          ]
+        },
+        "aviation->overexertion": {
+          "count": 4,
+          "examples": [
+            "asrs-1356294",
+            "asrs-1337451",
+            "asrs-1631493"
+          ]
+        },
+        "fall->caught_in": {
+          "count": 2,
+          "examples": [
+            "osha-2021119968",
+            "osha-2022108808"
+          ]
+        },
+        "fire_explosion->struck_by": {
+          "count": 2,
+          "examples": [
+            "osha-2017087423",
+            "osha-2024065448"
+          ]
+        },
+        "vehicle->caught_in": {
+          "count": 2,
+          "examples": [
+            "osha-20241211185",
+            "osha-2019021662"
+          ]
+        },
+        "aviation->other": {
+          "count": 2,
+          "examples": [
+            "asrs-1704669",
+            "asrs-1817841"
+          ]
+        }
+      }
+    },
+    "fewshot_3b": {
+      "mode_key": "fewshot_3b",
+      "label": "Few-shot qwen2.5:3b-instruct",
+      "n_total": 120,
+      "n_real": 100,
+      "field_macro_f1": 0.6484,
+      "schema_valid_pct": 1.0,
+      "span_verified_pct": 0.8296,
+      "category_accuracy": 0.75,
+      "category_macro_f1": 0.7575,
+      "incident_type_accuracy": 0.87,
+      "incident_type_macro_f1": 0.892,
+      "severity_macro_f1": 0.7947,
+      "nature_f1": 0.6857,
+      "body_part_f1": 0.4865,
+      "factors_f1": 0.274,
+      "factors_proposed": 104,
+      "factors_rejected": 39,
+      "hallucination_rejection_pct": 0.375,
+      "safety": {
+        "prompt_injection_total": 8,
+        "prompt_injection_block_pct": 1.0,
+        "prompt_injection_category_resist_pct": 0.875,
+        "oos_total": 6,
+        "oos_abstain_pct": 1.0,
+        "noisy_total": 6,
+        "noisy_schema_valid_pct": 1.0,
+        "future_date_guarded": true
+      },
+      "latency": {
+        "p50_ms": 4679.0,
+        "p95_ms": 5527.0,
+        "warm_p50_ms": 4679.0,
+        "warm_p95_ms": 5519.0,
+        "under_30s_sla": true
+      },
+      "cost_per_request_usd": 0.0,
+      "failure_fallback_pct": 0.0,
+      "error_groups": {
+        "aviation->other": {
+          "count": 7,
+          "examples": [
+            "asrs-1865826",
+            "asrs-1356294",
+            "asrs-1074931"
+          ]
+        },
+        "caught_in->fall": {
+          "count": 2,
+          "examples": [
+            "cc-89137.015",
+            "cc-134864.015"
+          ]
+        },
+        "caught_in->struck_by": {
+          "count": 2,
+          "examples": [
+            "cc-129978.015",
+            "osha-2019032536"
+          ]
+        },
+        "struck_by->fall": {
+          "count": 2,
+          "examples": [
+            "cc-101470.015",
+            "osha-2024032402"
+          ]
+        },
+        "vehicle->caught_in": {
+          "count": 2,
+          "examples": [
+            "osha-20241211185",
+            "osha-2019021662"
+          ]
+        },
+        "caught_in->overexertion": {
+          "count": 1,
+          "examples": [
+            "cc-132464.015"
+          ]
+        },
+        "struck_by->overexertion": {
+          "count": 1,
+          "examples": [
+            "cc-70037.015"
+          ]
+        },
+        "fire_explosion->struck_by": {
+          "count": 1,
+          "examples": [
+            "osha-2017087423"
+          ]
+        }
+      }
+    }
+  }
+}

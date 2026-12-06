@@ -13,64 +13,6 @@ dist/
 build/
 .pytest_cache/
 
-# Secrets & Environment Variables
-.env
-.env.*
-!.env.example
-
-# Databases & Local Storage
-*.db
-*.sqlite
-*.sqlite3
-data/*
-!data/.gitkeep
-
-# Machine Learning Checkpoints, Adapters & GGUF Models
-ml/finetune/adapter/
-ml/finetune/merged/
-ml/finetune/llama.cpp/
-ml/finetune/outputs/
-ml/finetune/runs/
-*.gguf
-*.bin
-*.safetensors
-*.pt
-*.pth
-
-# Evaluation Logs & Results
-ml/eval/results/*
-!ml/eval/results/.gitkeep
-logs/
-apps/api/app/static/uploads/*
-!apps/api/app/static/uploads/.gitkeep
-
-# Node / UI Tests (Playwright/Puppeteer)
-node_modules/
-test-results/
-playwright-report/
-
-# IDE & OS Files
-.vscode/
-.idea/
-.DS_Store
-Thumbs.db
-
-
-# Virtual Environments
-.venv/
-venv/
-env/
-ENV/
-
-# Python Cache & Build Artifacts
-__pycache__/
-*.py[cod]
-*$py.class
-*.egg-info/
-dist/
-build/
-.pytest_cache/
-
 # Executables, Compiled Binaries & Archives
 *.exe
 *.dll
@@ -93,7 +35,7 @@ build/
 .env.*
 !.env.example
 
-# Databases, Logs & Local Storage
+# Databases, Runtime Logs & Local Storage
 *.db
 *.sqlite
 *.sqlite3
@@ -105,9 +47,11 @@ data/*
 apps/api/app/static/uploads/*
 !apps/api/app/static/uploads/.gitkeep
 
-# Machine Learning Training Runs, Checkpoints & Weights
-runs/
+# Machine Learning Datasets, Training Runs, Checkpoints & Weights
+ml/data/raw/
+ml/data/processed/
 ml/runs/
+runs/
 ml/finetune/adapter/
 ml/finetune/merged/
 ml/finetune/llama.cpp/
@@ -118,7 +62,7 @@ ml/finetune/runs/
 *.pt
 *.pth
 
-# Course Assignment & Proposal Drafts in Root
+# Course Assignment PDFs & Proposal Drafts in Root
 Assignment*.pdf
 INCIDEX_Project_Proposal*.docx
 
