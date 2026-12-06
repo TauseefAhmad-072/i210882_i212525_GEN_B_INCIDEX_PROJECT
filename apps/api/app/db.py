@@ -23,6 +23,18 @@ CREATE TABLE IF NOT EXISTS jobs (
 CREATE TABLE IF NOT EXISTS outbox (
   id INTEGER PRIMARY KEY AUTOINCREMENT, ts TEXT, to_addr TEXT, subject TEXT, body TEXT,
   status TEXT, error TEXT, case_id TEXT);
+CREATE TABLE IF NOT EXISTS ai_observability (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  ts TEXT NOT NULL,
+  case_id TEXT,
+  component TEXT NOT NULL,
+  model_name TEXT NOT NULL,
+  prompt_version TEXT,
+  latency_ms INTEGER NOT NULL,
+  cost_usd REAL NOT NULL DEFAULT 0.0,
+  status TEXT NOT NULL,
+  error TEXT);
+CREATE INDEX IF NOT EXISTS idx_ai_obs_case ON ai_observability(case_id);
 CREATE TRIGGER IF NOT EXISTS audit_no_update BEFORE UPDATE ON audit
   BEGIN SELECT RAISE(ABORT, 'audit log is append-only'); END;
 CREATE TRIGGER IF NOT EXISTS audit_no_delete BEFORE DELETE ON audit
@@ -199,3 +211,40 @@ def get_outbox(oid: int) -> dict:
 def list_outbox(limit: int = 50) -> list[dict]:
     with connect() as c:
         return [dict(r) for r in c.execute("SELECT * FROM outbox ORDER BY id DESC LIMIT ?", (limit,)).fetchall()]
+
+
+# ---- ai observability ----
+def log_ai_call(
+    *,
+    ts: str,
+    case_id: str | None,
+    component: str,
+    model_name: str,
+    prompt_version: str | None,
+    latency_ms: int,
+    cost_usd: float,
+    status: str,
+    error: str | None,
+) -> int:
+    with connect() as c:
+        cur = c.execute(
+            "INSERT INTO ai_observability(ts,case_id,component,model_name,prompt_version,latency_ms,cost_usd,status,error) "
+            "VALUES (?,?,?,?,?,?,?,?,?)",
+            (ts, case_id, component, model_name, prompt_version, int(latency_ms), float(cost_usd), status, error),
+        )
+        return cur.lastrowid
+
+
+def list_ai_logs(case_id: str | None = None, component: str | None = None, limit: int = 100) -> list[dict]:
+    clauses, args = [], []
+    if case_id:
+        clauses.append("case_id=?")
+        args.append(case_id)
+    if component:
+        clauses.append("component=?")
+        args.append(component)
+    where = (" WHERE " + " AND ".join(clauses)) if clauses else ""
+    with connect() as c:
+        return [dict(r) for r in c.execute(
+            f"SELECT * FROM ai_observability{where} ORDER BY id DESC LIMIT ?", (*args, limit)
+        ).fetchall()]

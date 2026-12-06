@@ -12,8 +12,24 @@ Windows (PS):     .\setup.ps1  then  .\run.ps1
 Open http://127.0.0.1:8000 (UI) or /docs (API). Install Ollama (https://ollama.com); setup pulls `qwen2.5:3b-instruct`.
 If Ollama is not running, the API **still works**: it falls back to a rule-based baseline and flags every such
 record with the issue `rules_fallback` (the header pill shows the active engine; so does `GET /health`).
-Tests: `cd apps/api && pytest -q` (6 tests: spans, rules pipeline, LLM retry and span rejection with a fake model,
-review/approve/audit, abstention, UI).
+Tests: `cd apps/api && pytest -v`.
+
+### Docker Compose (single-command production stack)
+Start FastAPI + UI + persistent SQLite/logs/models volumes connected to your host Ollama (`host.docker.internal:11434`):
+```
+docker compose up --build
+```
+Ensure Ollama is running on the host (`ollama serve`, listening on `0.0.0.0:11434` if needed via `OLLAMA_HOST=0.0.0.0`).
+All configuration options are documented in `.env.example`.
+
+### Public HTTPS Tunnel for Live Evaluation
+Expose your local Docker/FastAPI + RTX 3060 Ollama stack at a temporary public HTTPS URL (`https://*.trycloudflare.com` or ngrok):
+```powershell
+# Install cloudflared once (no account required): winget install --id Cloudflare.cloudflared -e
+.\scripts\deploy_public.ps1
+# Or if running locally without Docker:
+.\scripts\deploy_public.ps1 -StartMode local
+```
 
 Roles are demo headers (`X-Role`: analyst | supervisor | admin; selector in the UI). Only supervisors approve.
 Replace with real auth before any deployment.

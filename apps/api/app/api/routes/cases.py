@@ -1,8 +1,10 @@
 import io
 import re
+from typing import Literal
+from uuid import uuid4
 
 import httpx
-from fastapi import APIRouter, Depends, File, HTTPException, Query, Response, UploadFile
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Response, UploadFile
 from pydantic import BaseModel, Field
 from rank_bm25 import BM25Okapi
 
@@ -10,14 +12,15 @@ from app import db
 from app.api.routes.deps import Actor, get_actor, require
 from app.config import settings
 from app.schemas.incident import BLOCKING, IncidentRecord
-from app.services import notify
-from app.services.aggregation import aggregate, to_csv
+from app.services import detector, notify
+from app.services.aggregation import aggregate, to_csv, to_parquet
 from app.services.pipeline import process_report
 from app.services.retrieval import get_retriever, tok
 from app.services.review import Edit, EditError, apply_edit
 from app.taxonomy import TAX
 
 router = APIRouter(prefix="/api/v1", dependencies=[Depends(get_actor)])
+multimodal_router = APIRouter(prefix="/api", dependencies=[Depends(get_actor)])
 EMAIL = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
 
@@ -34,11 +37,26 @@ class AssignIn(BaseModel):
     email: str
 
 
-async def _process(text: str, source_id: str) -> IncidentRecord:
+async def _process(
+    text: str,
+    source_id: str,
+    *,
+    case_id: str | None = None,
+    visual_detections: list[dict] | None = None,
+    annotated_image_url: str | None = None,
+    domain: str | None = None,
+) -> IncidentRecord:
     if len(text) > settings.max_report_chars:
         raise HTTPException(413, f"Report exceeds {settings.max_report_chars} characters")
     try:
-        return await process_report(text, source_id)
+        return await process_report(
+            text,
+            source_id,
+            case_id=case_id,
+            visual_detections=visual_detections,
+            annotated_image_url=annotated_image_url,
+            domain=domain,
+        )
     except httpx.HTTPError as e:
         raise HTTPException(502, f"Local model server error: {e}. Is Ollama running and the model pulled "
                                  f"(ollama pull {settings.model})?") from e
@@ -107,6 +125,85 @@ async def upload_case(file: UploadFile = File(...), allow_duplicate: bool = Fals
     return db.create_case(name, text, rec, actor.user, actor.role)
 
 
+async def _analyze_multimodal_impl(
+    text: str,
+    image: UploadFile | None,
+    domain: Literal["auto", "industrial", "traffic"],
+    source_id: str,
+    allow_duplicate: bool,
+    actor: Actor,
+) -> dict:
+    clean_text = text.strip()
+    if len(clean_text) < 20:
+        raise HTTPException(422, "Narrative text must be at least 20 characters")
+    _dup_check(clean_text, allow_duplicate)
+
+    cid = str(uuid4())
+    det_res: dict = {
+        "available": False,
+        "domain_requested": domain,
+        "domain_used": domain if domain != "auto" else None,
+        "detections": [],
+        "annotated_image_url": None,
+        "model_name": None,
+        "error": None,
+    }
+    if image is not None and (image.filename or ""):
+        raw_img = await image.read()
+        if raw_img:
+            try:
+                det_res = detector.detect_scene(
+                    raw_img,
+                    filename=image.filename or "scene.jpg",
+                    domain=domain,
+                    case_id=cid,
+                    text=clean_text,
+                )
+            except ValueError as e:
+                raise HTTPException(422, str(e)) from e
+
+    rec = await _process(
+        clean_text,
+        source_id,
+        case_id=cid,
+        visual_detections=det_res["detections"],
+        annotated_image_url=det_res["annotated_image_url"],
+        domain=det_res["domain_used"] or domain,
+    )
+    case = db.create_case(source_id, clean_text, rec, actor.user, actor.role)
+    return {
+        **case,
+        "annotated_image_url": det_res["annotated_image_url"],
+        "detections": det_res["detections"],
+        "domain": det_res["domain_used"] or domain,
+        "yolo_available": det_res["available"],
+    }
+
+
+@router.post("/cases/analyze-multimodal")
+async def analyze_multimodal_v1(
+    text: str = Form(...),
+    image: UploadFile | None = File(None),
+    domain: Literal["auto", "industrial", "traffic"] = Form("auto"),
+    source_id: str = Form("multimodal"),
+    allow_duplicate: bool = Form(False),
+    actor: Actor = Depends(get_actor),
+):
+    return await _analyze_multimodal_impl(text, image, domain, source_id, allow_duplicate, actor)
+
+
+@multimodal_router.post("/cases/analyze-multimodal")
+async def analyze_multimodal(
+    text: str = Form(...),
+    image: UploadFile | None = File(None),
+    domain: Literal["auto", "industrial", "traffic"] = Form("auto"),
+    source_id: str = Form("multimodal"),
+    allow_duplicate: bool = Form(False),
+    actor: Actor = Depends(get_actor),
+):
+    return await _analyze_multimodal_impl(text, image, domain, source_id, allow_duplicate, actor)
+
+
 @router.get("/cases")
 def list_cases(status: str | None = None, event_category: str | None = None, incident_type: str | None = None,
                assignee: str | None = None, q: str | None = None, limit: int = Query(50, ge=1, le=500),
@@ -145,10 +242,12 @@ def get_case(cid: str):
 
 @router.get("/cases/{cid}/similar")
 def similar(cid: str, k: int = Query(5, ge=1, le=20)):
-    """Nearest labelled reference cases (training index) and nearest other cases already in this system."""
+    """Nearest labelled reference cases (training index), hybrid safety docs, and nearest local cases."""
     c = _case_or_404(cid)
+    retr = get_retriever()
     ref = [{"id": x["id"], "event_category": x["event_category"], "incident_type": x["incident_type"], "text": x["text"][:300]}
-           for x in get_retriever().neighbours(c["text"], k=k)]
+           for x in retr.neighbours(c["text"], k=k, case_id=cid)]
+    hybrid_docs = retr.search_hybrid(c["text"], k=k, case_id=cid)
     others = [x for x in db.list_cases() if x["id"] != cid][:2000]
     local = []
     if others:
@@ -158,7 +257,7 @@ def similar(cid: str, k: int = Query(5, ge=1, le=20)):
                 inc = others[i]["record"].get("incident") or {}
                 local.append({"case_id": others[i]["id"], "status": others[i]["status"], "score": round(float(scores[i]), 3),
                               "event_category": inc.get("event_category"), "summary": inc.get("summary")})
-    return {"reference": ref, "local": local}
+    return {"reference": ref, "hybrid_docs": hybrid_docs, "local": local}
 
 
 @router.patch("/cases/{cid}")
@@ -182,7 +281,15 @@ async def reprocess(cid: str, force: bool = False, actor: Actor = Depends(get_ac
         raise HTTPException(409, "Approved cases are locked")
     if c["status"] == "UNDER_REVIEW" and not force:
         raise HTTPException(409, "Case has analyst edits; pass force=true to discard them")
-    rec = (await _process(c["text"], c["source_id"])).model_copy(update={"case_id": cid})
+    prev_rec = c["record"]
+    rec = await _process(
+        c["text"],
+        c["source_id"],
+        case_id=cid,
+        visual_detections=prev_rec.get("visual_evidence") or [],
+        annotated_image_url=prev_rec.get("annotated_image_url"),
+        domain=prev_rec.get("domain"),
+    )
     return db.save_record(cid, rec, "reprocessed", c["status"], actor.user, actor.role,
                           {"backend": rec.backend, "model": rec.model_version, "latency_ms": rec.latency_ms})
 
@@ -241,3 +348,9 @@ def aggregate_ep(scope: str = Query("approved", pattern="^(approved|all)$")):
 def export_csv(scope: str = Query("approved", pattern="^(approved|all)$")):
     return Response(to_csv(_scope(scope)), media_type="text/csv",
                     headers={"Content-Disposition": f"attachment; filename=incidex_{scope}.csv"})
+
+
+@router.get("/export.parquet")
+def export_parquet(scope: str = Query("approved", pattern="^(approved|all)$")):
+    return Response(to_parquet(_scope(scope)), media_type="application/vnd.apache.parquet",
+                    headers={"Content-Disposition": f"attachment; filename=incidex_{scope}.parquet"})

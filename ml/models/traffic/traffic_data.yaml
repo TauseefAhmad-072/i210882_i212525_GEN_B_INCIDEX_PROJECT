@@ -1,0 +1,10 @@
+names:
+- No Accident (0%)
+- Minor Damage (30%)
+- Moderate Damage (50%)
+- Severe Damage (70%)
+- Totaled Vehicle (100%)
+nc: 5
+path: /kaggle/working/car_dataset
+train: train/images
+val: valid/images

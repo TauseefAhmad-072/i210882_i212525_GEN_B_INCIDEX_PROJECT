@@ -20,6 +20,7 @@ mimetypes.add_type("text/css", ".css")
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     db.init_db()
+    settings.uploads_dir.mkdir(parents=True, exist_ok=True)
     yield
 
 
@@ -28,7 +29,7 @@ _origins = [o.strip() for o in settings.cors_origins.split(",") if o.strip()]
 app.add_middleware(CORSMiddleware, allow_origins=_origins, allow_methods=["*"], allow_headers=["*"],
                    expose_headers=["Content-Disposition"], allow_credentials="*" not in _origins)
 # batch before cases so /cases/batch is never captured by /cases/{cid}
-for r in (batch.router, cases.router, admin.router):
+for r in (batch.router, cases.router, cases.multimodal_router, admin.router):
     app.include_router(r)
 
 

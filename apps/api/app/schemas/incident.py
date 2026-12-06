@@ -8,7 +8,13 @@ from app.schemas.provenance import Provenance, Span
 from app.taxonomy import EventCategory, FactorCode, IncidentType, Severity
 
 CaseStatus = Literal["NEEDS_REVIEW", "READY_FOR_ANALYST", "UNDER_REVIEW", "APPROVED", "RETURNED"]
-BLOCKING = {"schema_invalid", "invalid_date", "low_confidence", "possible_prompt_injection"}
+BLOCKING = {
+    "schema_invalid",
+    "invalid_date",
+    "low_confidence",
+    "low_retrieval_similarity",
+    "possible_prompt_injection",
+}
 
 
 # ---------- What the LLM returns (evidence = verbatim quote; code finds offsets) ----------
@@ -81,6 +87,13 @@ class Incident(BaseModel):
         return v
 
 
+class VisionDetection(BaseModel):
+    class_name: str
+    confidence: float = Field(ge=0.0, le=1.0)
+    domain: Literal["industrial", "traffic"]
+    bbox: list[float] = Field(default_factory=list)
+
+
 class ValidationIssue(BaseModel):
     code: str
     field: str | None = None
@@ -91,10 +104,16 @@ class IncidentRecord(BaseModel):
     case_id: str = Field(default_factory=lambda: str(uuid4()))
     source_id: str
     status: CaseStatus
+    decision: Literal["PROCEED", "ABSTAIN"] = "PROCEED"
     incident: Incident | None
     rejected_factors: list[RawFactor] = Field(default_factory=list)
     issues: list[ValidationIssue] = Field(default_factory=list)
     provenance: list[Provenance] = Field(default_factory=list)
+    visual_evidence: list[VisionDetection] = Field(default_factory=list)
+    annotated_image_url: str | None = None
+    domain: str | None = None
+    retrieval_top_similarity: float | None = None
+    retrieval_top_rrf: float | None = None
     backend: Literal["llm", "rules"] = "llm"
     model_version: str
     taxonomy_version: str

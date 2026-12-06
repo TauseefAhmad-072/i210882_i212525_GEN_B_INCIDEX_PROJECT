@@ -1,0 +1,84 @@
+version: v1
+docs:
+  - id: safety-fall-protection
+    domain: industrial
+    event_category: fall
+    factor_codes: [missing_protection, procedural_gap, environmental_condition]
+    title: Working at Heights and Fall Protection
+    text: >
+      Falls from height, ladders, roofs, scaffolding, or unguarded edges occur when fall arrest harnesses,
+      guardrails, toe-boards, or edge protection are missing or unused. Wet, slippery, icy, or debris-covered
+      walking surfaces cause same-level slips and trips.
+
+  - id: safety-struck-by
+    domain: industrial
+    event_category: struck_by
+    factor_codes: [missing_protection, communication_failure, procedural_gap]
+    title: Struck-By and Falling Objects
+    text: >
+      Struck-by hazards arise from dropped tools, falling loads, swinging crane rigging, flying debris, or
+      unsecured materials overhead. Exclusion zones, hard hats, PPE, and spotter communication prevent struck-by injuries.
+
+  - id: safety-caught-in
+    domain: industrial
+    event_category: caught_in
+    factor_codes: [missing_protection, procedural_gap, equipment_failure]
+    title: Machine Guarding and Caught-In Hazards
+    text: >
+      Workers become caught in, crushed, pinched, or entangled in rotating machinery, conveyors, presses, or
+      nip points when machine guards are removed or lockout/tagout (LOTO) isolation procedures are bypassed.
+
+  - id: safety-electrical
+    domain: industrial
+    event_category: electrical
+    factor_codes: [procedural_gap, equipment_failure, training_gap]
+    title: Electrical Safety and Lockout/Tagout
+    text: >
+      Contact with live energized conductors, defective wiring, arc flash, or ungrounded tools causes electric
+      shock, electrocution, and burns. De-energization, lockout/tagout verification, and insulated PPE are mandatory.
+
+  - id: safety-fire-explosion
+    domain: industrial
+    event_category: fire_explosion
+    factor_codes: [equipment_failure, procedural_gap, environmental_condition]
+    title: Fire, Smoke, and Explosion Hazards
+    text: >
+      Industrial fires, smoke plumes, flash fires, and explosions occur when flammable vapors, gas leaks,
+      combustible dust, or overheated equipment encounter ignition sources or hot work without fire watch.
+
+  - id: safety-chemical-exposure
+    domain: industrial
+    event_category: exposure
+    factor_codes: [equipment_failure, missing_protection, communication_failure]
+    title: Chemical Leaks, Fumes, and Hazardous Exposure
+    text: >
+      Chemical leaks, toxic gas releases, carbon monoxide, fumes, water leaks near electrical panels, and thermal
+      extremes cause respiratory inhalation injuries, chemical burns, or asphyxiation when containment fails or PPE is absent.
+
+  - id: safety-overexertion
+    domain: industrial
+    event_category: overexertion
+    factor_codes: [human_error, organisational, training_gap]
+    title: Ergonomics and Overexertion
+    text: >
+      Manual lifting, pushing, pulling heavy loads, repetitive motion, and awkward postures cause musculoskeletal
+      strains, sprains, and back injuries, especially under schedule pressure or inadequate staffing.
+
+  - id: safety-traffic-vehicle
+    domain: traffic
+    event_category: vehicle
+    factor_codes: [human_error, fatigue_or_distraction, environmental_condition, equipment_failure]
+    title: Traffic, Roadway, and Powered Industrial Vehicle Collisions
+    text: >
+      Vehicle collisions, rear-end crashes, forklift impacts, and rollovers on roadways or loading docks cause
+      minor to severe vehicle damage and occupant injuries, often involving distraction, fatigue, poor visibility,
+      wet pavement, or brake and mechanical failure.
+
+  - id: safety-aviation
+    domain: aviation
+    event_category: aviation
+    factor_codes: [communication_failure, procedural_gap, equipment_failure, environmental_condition]
+    title: Aviation Operations and Runway Safety
+    text: >
+      Aircraft occurrences during takeoff, climb, cruise, approach, landing, or ground handling involve ATC
+      communication gaps, runway incursions, mechanical anomalies, or adverse weather conditions.

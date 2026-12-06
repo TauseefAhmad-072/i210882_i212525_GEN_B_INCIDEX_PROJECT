@@ -67,13 +67,14 @@ function ask(title, text, { yes = 'OK', input = null, danger = false } = {}) {
   });
 }
 
-const BLOCKING = ['schema_invalid', 'invalid_date', 'low_confidence', 'possible_prompt_injection'];
+const BLOCKING = ['schema_invalid', 'invalid_date', 'low_confidence', 'low_retrieval_similarity', 'possible_prompt_injection'];
 const ISSUE_HELP = {
   low_confidence: 'Classification confidence is below the threshold. Check incident type and category, then edit them or tick "Confirm classification".',
+  low_retrieval_similarity: 'Hybrid RAG similarity was below the abstention threshold. Verify incident type and category, then edit or tick "Confirm classification".',
   possible_prompt_injection: 'The report contains instruction-like text. Read the report, then tick "I reviewed flagged content".',
   invalid_date: 'The proposed date was invalid or in the future. Enter a valid date or clear it.',
   schema_invalid: 'The model output failed validation, so no record was built. Use Reprocess or resubmit.',
-  evidence_not_found: 'A quoted evidence string was not found in the report; the field is unverified. Check it against the text.',
+  evidence_not_found: 'An extracted field lacked a verbatim quote in the report and was cleared for safety. Check and fill from the text if needed.',
   factor_rejected: 'One or more proposed factors were rejected because their justification is not in the report.',
   factor_stage_failed: 'Factor inference returned invalid output, so no factors were recorded.',
   rules_fallback: 'The local LLM was unreachable; the rule-based baseline produced this record. Reprocess once Ollama is running.',
@@ -196,14 +197,50 @@ async function submitCase(make, again) {
   }
 }
 function pasteForm() {
-  const ta = h('textarea', { rows: 10, placeholder: 'Paste an incident or accident narrative (at least 20 characters)…' }), sid = h('input', { placeholder: 'Reference / source id (optional)' });
+  const ta = h('textarea', { rows: 9, placeholder: 'Paste an incident or accident narrative (at least 20 characters)…' });
+  const sid = h('input', { placeholder: 'Reference / source id (optional)' });
+  const dom = h('select', {}, [
+    h('option', { value: 'auto' }, 'Auto (industrial + traffic)'),
+    h('option', { value: 'industrial' }, 'Industrial hazard'),
+    h('option', { value: 'traffic' }, 'Traffic / vehicle'),
+  ]);
+  const img = h('input', { type: 'file', accept: 'image/*' });
+  const preview = h('div', { class: 'row hidden', style: 'margin-top:8px' });
+  const clr = h('button', { type: 'button', onclick: () => { img.value = ''; preview.replaceChildren(); preview.classList.add('hidden'); } }, 'Remove image');
+  img.addEventListener('change', () => {
+    const f = img.files[0];
+    if (!f) { preview.replaceChildren(); preview.classList.add('hidden'); return; }
+    const url = URL.createObjectURL(f);
+    preview.classList.remove('hidden');
+    preview.replaceChildren(h('img', { class: 'thumb-preview', src: url, alt: 'Scene preview' }), h('span', { class: 'small muted' }, f.name), clr);
+  });
   const go = h('button', { class: 'primary', onclick: async () => {
     if (ta.value.trim().length < 20) return toast('Enter at least 20 characters', 'bad');
     go.disabled = true; go.textContent = 'Analysing…';
-    await submitCase((dup) => api('/cases' + (dup ? '?allow_duplicate=true' : ''), { method: 'POST', body: { text: ta.value, source_id: sid.value || 'ui' } }));
+    const hasImg = !!(img.files && img.files[0]);
+    const useMultimodal = hasImg || dom.value !== 'auto';
+    await submitCase((dup) => {
+      if (useMultimodal) {
+        const fd = new FormData();
+        fd.append('text', ta.value);
+        fd.append('source_id', sid.value || 'ui');
+        fd.append('domain', dom.value);
+        if (dup) fd.append('allow_duplicate', 'true');
+        if (hasImg) fd.append('image', img.files[0]);
+        return api('/cases/analyze-multimodal', { method: 'POST', form: fd });
+      }
+      return api('/cases' + (dup ? '?allow_duplicate=true' : ''), { method: 'POST', body: { text: ta.value, source_id: sid.value || 'ui' } });
+    });
     go.disabled = false; go.textContent = 'Analyse report';
   } }, 'Analyse report');
-  return h('div', {}, ta, h('div', { class: 'row', style: 'margin-top:10px' }, h('div', { class: 'grow' }, sid), h('button', { onclick: () => { ta.value = EXAMPLE; } }, 'Load demo text'), go));
+  return h('div', {}, ta,
+    h('div', { class: 'row', style: 'margin-top:10px' },
+      h('div', { class: 'grow' }, h('label', { class: 'f' }, 'Source ID'), sid),
+      h('div', { class: 'grow' }, h('label', { class: 'f' }, 'Detection domain'), dom),
+      h('div', { class: 'grow' }, h('label', { class: 'f' }, 'Scene image (optional, YOLOv11)'), img)),
+    preview,
+    h('div', { class: 'row', style: 'margin-top:10px;justify-content:flex-end' },
+      h('button', { onclick: () => { ta.value = EXAMPLE; } }, 'Load demo text'), go));
 }
 function fileForm() {
   const f = h('input', { type: 'file', accept: '.txt,.pdf' });
@@ -272,9 +309,10 @@ async function viewCase(root, id) {
   const c = await api('/cases/' + id), r = c.record, inc = r.incident, locked = c.status === 'APPROVED';
   const orig = {}, ctl = {};
   const issues = r.issues, blocking = issues.filter((i) => BLOCKING.includes(i.code));
-  const hasLow = issues.some((i) => i.code === 'low_confidence'), hasInj = issues.some((i) => i.code === 'possible_prompt_injection');
+  const hasLow = issues.some((i) => i.code === 'low_confidence' || i.code === 'low_retrieval_similarity'), hasInj = issues.some((i) => i.code === 'possible_prompt_injection');
 
   const head = h('div', { class: 'row', style: 'margin-bottom:10px' }, h('a', { href: '#/inbox' }, '← Inbox'), badge(c.status),
+    r.decision === 'ABSTAIN' ? h('span', { class: 'badge ABSTAIN' }, 'ABSTAIN') : null,
     h('span', { class: 'muted small' }, `${r.backend === 'llm' ? 'LLM' : 'Rules'} · ${r.model_version} · ${r.latency_ms} ms · taxonomy ${r.taxonomy_version}`), h('span', { class: 'sp' }),
     h('span', { class: 'muted small' }, c.source_id));
 
@@ -282,7 +320,18 @@ async function viewCase(root, id) {
     issues.map((i) => h('div', { class: 'issue' + (BLOCKING.includes(i.code) ? ' blocking' : '') }, h('b', {}, i.code.replaceAll('_', ' ') + (BLOCKING.includes(i.code) ? ' (blocks approval)' : '')),
       h('div', {}, ISSUE_HELP[i.code] || i.message)))) : null;
 
-  const left = h('div', {}, h('div', { class: 'card' }, h('h2', {}, 'Report (highlighted = extracted evidence)'),
+  const visUrl = r.annotated_image_url || c.annotated_image_url;
+  const visList = r.visual_evidence || c.detections || [];
+  const visBox = visUrl ? h('div', { class: 'card' },
+    h('div', { class: 'row', style: 'margin-bottom:6px' },
+      h('h2', { style: 'margin:0' }, 'Scene Visual Evidence (YOLOv11)'),
+      h('span', { class: 'sp' }),
+      r.domain ? h('span', { class: 'chip' }, r.domain) : null),
+    h('img', { class: 'scene-preview', src: S.base + visUrl, alt: 'Annotated scene detections' }),
+    visList.length ? h('div', {}, visList.map((d) => h('span', { class: 'chip' }, `${d.class_name} (${Math.round(d.confidence * 100)}%)`)))
+      : h('div', { class: 'small muted' }, 'No hazards detected above confidence threshold.')) : null;
+
+  const left = h('div', {}, visBox, h('div', { class: 'card' }, h('h2', {}, 'Report (highlighted = extracted evidence)'),
     h('div', { class: 'row small', style: 'margin-bottom:6px' }, h('mark', { class: 'field' }, 'field'), h('mark', { class: 'factor' }, 'factor')),
     h('div', { class: 'report', id: 'report' }, reportNodes(c.text, r.provenance))));
 
@@ -308,7 +357,7 @@ async function viewCase(root, id) {
     ctl._cf = cf; ctl._ak = ak; ctl._addCode = addCode; ctl._addQ = addQ;
     const save = h('button', { class: 'primary', disabled: locked, onclick: () => saveCase(c, orig, ctl, factors) }, 'Save edits');
     right = h('div', {}, h('div', { class: 'card' }, h('h2', {}, 'Extracted record'), form,
-      h('div', { class: 'small muted', style: 'margin-top:8px' }, `Confidence ${inc.confidence}` + (inc.classification_support != null ? ` · retrieval support ${inc.classification_support}` : ''))),
+      h('div', { class: 'small muted', style: 'margin-top:8px' }, `Confidence ${inc.confidence}` + (r.retrieval_top_similarity != null ? ` · hybrid sim ${r.retrieval_top_similarity}` : '') + (inc.classification_support != null ? ` · retrieval support ${inc.classification_support}` : ''))),
       h('div', { class: 'card' }, h('h2', {}, 'Contributing factors'), factors.length ? factors : h('div', { class: 'muted small' }, 'No supported factors.'), rej,
         h('div', { class: 'row', style: 'margin-top:8px' }, h('div', { class: 'grow' }, addCode), h('div', { class: 'grow', style: 'flex:2' }, addQ))),
       h('div', { class: 'card' }, h('h2', {}, 'Review'),
@@ -327,9 +376,10 @@ async function viewCase(root, id) {
     h('span', { class: 'sp' }), h('div', { class: 'grow' }, asg),
     h('button', { onclick: async () => { try { const x = await api(`/cases/${id}/assign`, { method: 'POST', body: { email: asg.value } }); toast('Assigned. Email: ' + x.notification.status, x.notification.status === 'sent' ? 'ok' : ''); route(); } catch (e) { fail(e); } } }, 'Assign')));
 
-  const sim = h('div', { class: 'card' }, h('h2', {}, 'Similar cases'), h('button', { onclick: async (ev) => {
-    ev.target.disabled = true; try { const s = await api(`/cases/${id}/similar?k=5`); sim.replaceChildren(h('h2', {}, 'Similar cases'),
-      h('div', { class: 'small muted' }, 'Labelled reference cases'), s.reference.length ? s.reference.map((x) => h('div', { class: 'small', style: 'padding:3px 0' }, h('span', { class: 'chip' }, x.event_category), x.text)) : h('div', { class: 'small muted' }, 'None (build data/processed first)'),
+  const sim = h('div', { class: 'card' }, h('h2', {}, 'Similar cases & Hybrid RAG'), h('button', { onclick: async (ev) => {
+    ev.target.disabled = true; try { const s = await api(`/cases/${id}/similar?k=5`); sim.replaceChildren(h('h2', {}, 'Similar cases & Hybrid RAG'),
+      h('div', { class: 'small muted' }, 'Hybrid RAG (BM25 + BGE-small RRF)'), (s.hybrid_docs && s.hybrid_docs.length) ? s.hybrid_docs.map((x) => h('div', { class: 'small', style: 'padding:3px 0' }, h('span', { class: 'chip' }, `${x.code} · rrf ${x.rrf_score}` + (x.dense_similarity != null ? ` · sim ${x.dense_similarity}` : '')), x.text)) : h('div', { class: 'small muted' }, 'None'),
+      h('div', { class: 'small muted', style: 'margin-top:8px' }, 'Labelled reference cases'), s.reference.length ? s.reference.map((x) => h('div', { class: 'small', style: 'padding:3px 0' }, h('span', { class: 'chip' }, x.event_category), x.text)) : h('div', { class: 'small muted' }, 'None (build data/processed first)'),
       h('div', { class: 'small muted', style: 'margin-top:8px' }, 'In this system'), s.local.length ? s.local.map((x) => h('div', { class: 'small', style: 'padding:3px 0' }, h('a', { href: '#/case/' + x.case_id }, (x.summary || x.case_id).slice(0, 110)), ' ', h('span', { class: 'chip' }, x.status))) : h('div', { class: 'small muted' }, 'None')); } catch (e) { fail(e); ev.target.disabled = false; } } }, 'Find similar'));
 
   const tl = h('div', { class: 'card' }, h('h2', {}, 'Audit trail'), h('div', { class: 'tl' }, c.audit.map((a) => {
@@ -365,7 +415,8 @@ async function viewDashboard(root) {
   };
   root.append(h('div', { class: 'row', style: 'margin-bottom:12px' }, h('h1', { style: 'margin:0' }, 'Dashboard'), h('span', { class: 'sp' }),
     h('select', { style: 'width:auto', onchange: (e) => { scope = e.target.value; draw().catch(fail); } }, h('option', { value: 'approved' }, 'Approved only'), h('option', { value: 'all' }, 'All cases')),
-    h('button', { onclick: () => download('/export.csv?scope=' + scope, `incidex_${scope}.csv`).catch(fail) }, 'Export CSV')), box);
+    h('button', { onclick: () => download('/export.csv?scope=' + scope, `incidex_${scope}.csv`).catch(fail) }, 'Export CSV'),
+    h('button', { onclick: () => download('/export.parquet?scope=' + scope, `incidex_${scope}.parquet`).catch(fail) }, 'Export Parquet')), box);
   await draw();
 }
 
@@ -375,6 +426,21 @@ async function viewAdmin(root) {
   const jobs = await api('/jobs?limit=10');
   root.append(h('div', { class: 'card' }, h('h2', {}, 'Recent batch jobs'), jobs.length ? h('table', {}, h('thead', {}, h('tr', {}, ['Status', 'Done', 'Skipped', 'Failed', 'Total', 'Updated'].map((x) => h('th', {}, x)))),
     h('tbody', {}, jobs.map((j) => h('tr', {}, h('td', {}, j.status), h('td', {}, j.done), h('td', {}, j.skipped), h('td', {}, j.failed), h('td', {}, j.total), h('td', { class: 'small muted' }, fmt(j.updated_at)))))) : h('div', { class: 'muted small' }, 'No jobs yet.')));
+  try {
+    const obs = await api('/observability?limit=20');
+    root.append(h('div', { class: 'card', style: 'overflow:auto' }, h('h2', {}, 'AI Observability (Ollama / Embedding / YOLO)'),
+      obs.items.length ? h('table', {}, h('thead', {}, h('tr', {}, ['Time', 'Case', 'Component', 'Model', 'Prompt', 'Latency', 'Cost', 'Status'].map((x) => h('th', {}, x)))),
+        h('tbody', {}, obs.items.map((o) => h('tr', {},
+          h('td', { class: 'small muted' }, fmt(o.ts)),
+          h('td', { class: 'small' }, (o.case_id || '').slice(0, 8)),
+          h('td', {}, h('span', { class: 'chip' }, o.component)),
+          h('td', { class: 'small' }, o.model_name),
+          h('td', { class: 'small muted' }, o.prompt_version || '-'),
+          h('td', { class: 'small' }, o.latency_ms + ' ms'),
+          h('td', { class: 'small' }, '$' + Number(o.cost_usd || 0).toFixed(2)),
+          h('td', {}, h('span', { class: 'chip' + (o.status === 'error' ? ' bad' : '') }, o.status))))))
+        : h('div', { class: 'muted small' }, 'No AI calls logged yet.')));
+  } catch { /* ignore */ }
   if (!canApprove()) { root.append(h('div', { class: 'card muted' }, 'Notifications and audit export require the supervisor or admin role (Settings).')); return; }
   const to = h('input', { placeholder: 'recipient email (or server default)' }), out = h('div', { class: 'card' });
   const loadOut = async () => { const n = await api('/notifications?limit=20');

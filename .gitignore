@@ -40,8 +40,89 @@ ml/finetune/runs/
 # Evaluation Logs & Results
 ml/eval/results/*
 !ml/eval/results/.gitkeep
+logs/
+apps/api/app/static/uploads/*
+!apps/api/app/static/uploads/.gitkeep
 
 # Node / UI Tests (Playwright/Puppeteer)
+node_modules/
+test-results/
+playwright-report/
+
+# IDE & OS Files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+
+# Virtual Environments
+.venv/
+venv/
+env/
+ENV/
+
+# Python Cache & Build Artifacts
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+dist/
+build/
+.pytest_cache/
+
+# Executables, Compiled Binaries & Archives
+*.exe
+*.dll
+*.so
+*.dylib
+*.msi
+*.bin
+*.out
+*.app
+*.iso
+*.img
+*.zip
+*.tar
+*.tar.gz
+*.7z
+*.rar
+
+# Secrets & Environment Variables
+.env
+.env.*
+!.env.example
+
+# Databases, Logs & Local Storage
+*.db
+*.sqlite
+*.sqlite3
+logs/
+data/*
+!data/.gitkeep
+
+# Runtime User Uploads (keep .gitkeep)
+apps/api/app/static/uploads/*
+!apps/api/app/static/uploads/.gitkeep
+
+# Machine Learning Training Runs, Checkpoints & Weights
+runs/
+ml/runs/
+ml/finetune/adapter/
+ml/finetune/merged/
+ml/finetune/llama.cpp/
+ml/finetune/outputs/
+ml/finetune/runs/
+*.gguf
+*.safetensors
+*.pt
+*.pth
+
+# Course Assignment & Proposal Drafts in Root
+Assignment*.pdf
+INCIDEX_Project_Proposal*.docx
+
+# Node / UI Tests
 node_modules/
 test-results/
 playwright-report/

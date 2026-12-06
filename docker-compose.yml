@@ -1,19 +1,63 @@
-# Optional. The local venv path (setup + run) is the primary way to run INCIDEX.
 services:
+  api:
+    build:
+      context: ./apps/api
+      dockerfile: Dockerfile
+    container_name: incidex-api
+    restart: unless-stopped
+    ports:
+      - "${INCIDEX_PORT:-8000}:8000"
+    environment:
+      INCIDEX_DATA_DIR: /data
+      INCIDEX_LOG_DIR: /logs
+      INCIDEX_MODELS_DIR: /models
+      INCIDEX_LLM_BACKEND: ${INCIDEX_LLM_BACKEND:-auto}
+      INCIDEX_OLLAMA_URL: ${INCIDEX_OLLAMA_URL:-http://host.docker.internal:11434}
+      INCIDEX_MODEL: ${INCIDEX_MODEL:-qwen2.5:3b-instruct}
+      INCIDEX_MODEL_EXTRACT: ${INCIDEX_MODEL_EXTRACT:-}
+      INCIDEX_MODEL_FACTORS: ${INCIDEX_MODEL_FACTORS:-}
+      INCIDEX_MODEL_CLASSIFY: ${INCIDEX_MODEL_CLASSIFY:-}
+      INCIDEX_LLM_TIMEOUT_S: ${INCIDEX_LLM_TIMEOUT_S:-180.0}
+      INCIDEX_MAX_REPORT_CHARS: ${INCIDEX_MAX_REPORT_CHARS:-20000}
+      INCIDEX_CONFIDENCE_THRESHOLD: ${INCIDEX_CONFIDENCE_THRESHOLD:-0.6}
+      INCIDEX_RETRIEVAL_SIMILARITY_THRESHOLD: ${INCIDEX_RETRIEVAL_SIMILARITY_THRESHOLD:-0.54}
+      INCIDEX_EMBEDDING_MODEL: ${INCIDEX_EMBEDDING_MODEL:-BAAI/bge-small-en-v1.5}
+      INCIDEX_YOLO_CONFIDENCE_THRESHOLD: ${INCIDEX_YOLO_CONFIDENCE_THRESHOLD:-0.25}
+      INCIDEX_MAX_BATCH: ${INCIDEX_MAX_BATCH:-500}
+      INCIDEX_CORS_ORIGINS: ${INCIDEX_CORS_ORIGINS:-*}
+      INCIDEX_API_KEYS: ${INCIDEX_API_KEYS:-}
+      INCIDEX_PUBLIC_URL: ${INCIDEX_PUBLIC_URL:-http://localhost:8000}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - ./data:/data
+      - ./logs:/logs
+      - ./ml/models:/models:ro
+      - ./apps/api/app/static/uploads:/srv/app/static/uploads
+      - hf_cache:/root/.cache/huggingface
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health')"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+
+  # Optional containerized Ollama (enable via: docker compose --profile bundled-ollama up --build)
   ollama:
     image: ollama/ollama
-    volumes: [ollama:/root/.ollama]
-    ports: ["11434:11434"]
+    profiles: ["bundled-ollama"]
+    volumes:
+      - ollama:/root/.ollama
+    ports:
+      - "11434:11434"
     deploy:
       resources:
         reservations:
-          devices: [{driver: nvidia, count: 1, capabilities: [gpu]}]
-  api:
-    build: ./apps/api
-    environment:
-      INCIDEX_OLLAMA_URL: http://ollama:11434
-      INCIDEX_MODEL: ${INCIDEX_MODEL:-qwen2.5:3b-instruct}
-    volumes: [./data:/data]
-    ports: ["8000:8000"]
-    depends_on: [ollama]
-volumes: {ollama: {}}
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+
+volumes:
+  hf_cache: {}
+  ollama: {}

@@ -2,7 +2,7 @@ from datetime import date
 
 from pydantic import BaseModel, ValidationError
 
-from app.schemas.incident import Incident, IncidentRecord
+from app.schemas.incident import Incident, IncidentRecord, ValidationIssue
 from app.schemas.provenance import Provenance
 from app.services.spans import locate_span
 from app.taxonomy import EventCategory, FactorCode, IncidentType, Severity
@@ -32,6 +32,26 @@ class Edit(BaseModel):
     add_factors: list[AddFactor] = []
     confirm_classification: bool = False
     acknowledge_flags: bool = False   # clears possible_prompt_injection after a human has read the report
+
+
+def route_to_human_review(
+    record: IncidentRecord,
+    reason: str,
+    code: str = "low_retrieval_similarity",
+    field: str = "event_category",
+    abstain: bool = True,
+) -> IncidentRecord:
+    """Deterministically route a case to human review and record the abstention/blocking reason."""
+    issues = list(record.issues)
+    if not any(i.code == code and i.field == field for i in issues):
+        issues.append(ValidationIssue(code=code, field=field, message=reason))
+    return record.model_copy(
+        update={
+            "status": "NEEDS_REVIEW",
+            "decision": "ABSTAIN" if abstain else record.decision,
+            "issues": issues,
+        }
+    )
 
 
 def apply_edit(record: IncidentRecord, text: str, edit: Edit, actor: str) -> tuple[IncidentRecord, dict]:
@@ -73,7 +93,9 @@ def apply_edit(record: IncidentRecord, text: str, edit: Edit, actor: str) -> tup
             return False
         if i.code == "invalid_date" and "event_date" in tset:
             return False
-        if i.code == "low_confidence" and (edit.confirm_classification or tset & {"incident_type", "event_category"}):
+        if i.code in {"low_confidence", "low_retrieval_similarity"} and (
+            edit.confirm_classification or tset & {"incident_type", "event_category"}
+        ):
             return False
         if i.code == "evidence_not_found" and (i.field in tset or (i.field == "injury_or_damage" and inj_touched)):
             return False
@@ -82,8 +104,15 @@ def apply_edit(record: IncidentRecord, text: str, edit: Edit, actor: str) -> tup
     prov = list(record.provenance) + [
         Provenance(field=k, doc_id=record.source_id, span=None, method="human", model_version=actor) for k in touched
     ]
+    kept_issues = [i for i in record.issues if keep(i)]
+    still_abstained = any(i.code in {"low_confidence", "low_retrieval_similarity"} for i in kept_issues)
     new = record.model_copy(update={
-        "incident": inc, "issues": [i for i in record.issues if keep(i)], "provenance": prov, "status": "UNDER_REVIEW"})
+        "incident": inc,
+        "issues": kept_issues,
+        "provenance": prov,
+        "decision": "ABSTAIN" if still_abstained else "PROCEED",
+        "status": "UNDER_REVIEW",
+    })
     newd = inc.model_dump(mode="json")
     diff = {k: [old.get(k), newd[k]] for k in newd if old.get(k) != newd[k]}
     return new, diff

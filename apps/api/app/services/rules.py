@@ -83,6 +83,17 @@ def run(text: str) -> tuple[ExtractionOut, FactorsOut, ClassOut]:
         if (nat and nat[0] in s.lower()) or (body and re.search(rf"\b{body}", s, re.IGNORECASE)):
             ev_sentence = s
             break
+    if sev and ev_sentence is None:
+        sev_rx = {
+            "fatal": r"\b(died|death|killed|fatal|fatality|deceased)\b",
+            "severe": r"amputat|hospitali|fractur|crush|third-degree|loss of|unconscious|coma",
+            "moderate": r"burn|lacerat|sprain|strain|stitches|dislocat|concuss",
+            "minor": r"\bminor\b|first aid|bruis",
+        }[sev]
+        for s in sents:
+            if re.search(sev_rx, s, re.IGNORECASE):
+                ev_sentence = s
+                break
     summary = sents[0] if len(sents[0]) >= 20 else " ".join(sents[:2])
     summary = summary[:400].rstrip()
     ext = ExtractionOut(

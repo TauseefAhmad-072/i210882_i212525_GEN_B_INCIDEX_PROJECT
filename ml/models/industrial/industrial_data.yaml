@@ -1,0 +1,10 @@
+names:
+- Chemical Leak
+- Fire
+- No Helmet
+- Smoke
+- Water Leak
+nc: 5
+path: E:\GenProject\incidex\data\industrial-hazard
+train: train/images
+val: valid/images

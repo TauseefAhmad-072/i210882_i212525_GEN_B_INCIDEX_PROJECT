@@ -8,7 +8,7 @@ from pydantic import BaseModel
 from app import db
 from app.api.routes.deps import Actor, get_actor, require
 from app.config import settings
-from app.services import notify
+from app.services import notify, provenance
 
 router = APIRouter(prefix="/api/v1", dependencies=[Depends(get_actor)])
 
@@ -73,3 +73,13 @@ def audit_csv(actor: Actor = Depends(get_actor)):
     w.writeheader()
     w.writerows(rows)
     return Response(buf.getvalue(), media_type="text/csv", headers={"Content-Disposition": "attachment; filename=incidex_audit.csv"})
+
+
+@router.get("/observability")
+def observability(
+    case_id: str | None = None,
+    component: str | None = None,
+    limit: int = Query(100, ge=1, le=500),
+):
+    rows = provenance.list_ai_logs(case_id=case_id, component=component, limit=limit)
+    return {"count": len(rows), "log_path": str(settings.obs_log_path), "items": rows}
